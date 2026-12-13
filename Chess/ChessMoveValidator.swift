@@ -254,7 +254,7 @@ struct ChessMoveValidator {
                 
                 // Check if this move is to the en passant target square
                 if toRow == targetRow && toCol == targetCol {
-                    print("  ✅ En passant capture detected")
+                    // en passant capture
                     return .valid
                 }
             }
