@@ -231,7 +231,8 @@ final class SpeechRecognizer: ObservableObject {
                 isFinal = result.isFinal
             }
             let message = error.map { "\($0.localizedDescription)" }
-            Task { @MainActor in handler(texts, isFinal, message) }
+            let finalTexts = texts, finalFlag = isFinal
+            Task { @MainActor in handler(finalTexts, finalFlag, message) }
         }
     }
 }

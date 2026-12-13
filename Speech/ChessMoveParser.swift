@@ -96,7 +96,7 @@ struct ChessMoveParser {
     static func candidates(_ raw: String) -> [MoveIntent] {
         let text = normalize(raw)
         guard !text.isEmpty else { return [] }
-        if let san = parseSAN(raw: raw, normalized: text), !san.isEmpty { return san }
+        if looksTyped(raw), let san = parseSAN(raw: raw, normalized: text), !san.isEmpty { return san }
         return parseSpoken(text)
     }
 
@@ -130,6 +130,14 @@ struct ChessMoveParser {
     }
 
     // MARK: Typed / algebraic notation
+
+    /// "Nf3", "P e4", "Ng1 f3", "e8=Q" look typed; "be 3", "ef 4" are spoken
+    /// letters ("b three", "f four") and must not become Be3 / a parse failure.
+    private static func looksTyped(_ raw: String) -> Bool {
+        let parts = raw.split(whereSeparator: { $0 == " " })
+        guard parts.count > 1 else { return true }
+        return !parts.contains { p in p.count >= 2 && p.allSatisfy(\.isLetter) && !["ep"].contains(p.lowercased()) }
+    }
 
     private static let sanRegex = try! NSRegularExpression(
         pattern: "^([pnbrqk])?([a-h])?([1-8])?(x|:)?([a-h])([1-8])(?:=?([nbrq]))?(?:ep)?$")
@@ -203,7 +211,9 @@ struct ChessMoveParser {
         for (pattern, replacement) in phraseRewrites {
             s = s.replacingOccurrences(of: pattern, with: replacement, options: .regularExpression)
         }
-        let tokens = tokenize(s).map(classify)
+        // Words with no chess meaning ("um", "please", "move") are dropped so they
+        // can't split a square apart ("e um 4").
+        let tokens = tokenize(s).map(classify).filter { !$0.isFiller }
         guard !tokens.isEmpty else { return [] }
 
         if let castle = parseCastle(tokens) { return [castle] }
@@ -255,7 +265,13 @@ struct ChessMoveParser {
                 if f.strong || nearPiece || nearCapture { events.append(.file(f.index)) }
                 i += 1; continue
             }
-            if let r = t.rank, r.strong { events.append(.rank(r.index)); i += 1; continue }
+            if let r = t.rank, r.strong {
+                // "b1 two d2": a number between two squares is a misheard "to".
+                let afterSquare: Bool = { if case .square = events.last { return true }; return false }()
+                let beforeSquare = next?.file != nil && (i + 2 < body.count && body[i + 2].rank != nil)
+                if !(afterSquare && beforeSquare) { events.append(.rank(r.index)) }
+                i += 1; continue
+            }
             i += 1
         }
 

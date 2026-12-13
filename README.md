@@ -37,3 +37,21 @@ Build and run, grant microphone and speech recognition permissions when prompted
 - `Chess/ChessMoveValidator.swift` — parses scraped board state and figures out which piece(s) can legally reach a target square, including disambiguation between multiple candidates
 - `Speech/SpeechRecognizer.swift` — on-device speech-to-text using `SFSpeechRecognizer`, with silence detection to reset the transcript
 - `Speech/ChessMoveParser.swift` — turns a spoken transcript into a piece/file/rank move, tolerant of common mis-transcriptions and castling phrases
+
+## Voice, typing and buttons
+
+- **Voice:** say a move and pause. Examples: "e4", "knight to f3", "bishop echo five", "queen takes d5", "e takes d5", "knight b1 to d2", "castle kingside", "e8 promote to knight", "king's pawn up two". Spanish, French and German also work ("caballo f3", "enroque corto", "Springer f3"). If several pieces fit, the app asks which one, and you can answer by voice or by tapping.
+- **Settings (gear icon):** choose on-device recognition (offline) or Apple online recognition (both free). Pick the language and accent closest to yours (e.g. English (India)), set how long a pause sends the move, and turn spoken feedback on or off.
+- **Chess-trained model:** on first use, the app trains Apple's on-device recognizer on chess phrases (`Speech/ChessLanguageModel.swift`). This takes a few seconds, runs offline and costs nothing.
+- **Type:** algebraic notation (`Nf3`, `exd5`, `O-O`, `e8=Q`), `P e4`, or plain words.
+- **Buttons:** piece, then file and rank, or the castling buttons.
+
+## Tests
+
+The move parser and the chess rules are plain Swift and are tested without a phone:
+
+```bash
+Tests/run_tests.sh        # add -v to list every failure
+```
+
+The suite has about 11,000 cases. Most are generated: every legal move from 12 positions, phrased many ways, with realistic recognizer errors injected ("night" for knight, "tree" for three, "he for" for e4, hesitations).
