@@ -198,6 +198,23 @@ struct ChessJSBridge {
         return js
     }
     
+    /// Best effort: picks a piece in chess.com's promotion pop-up (only needed when
+    /// "always promote to queen" is off on the account).
+    static func promotionScript(piece: Character, isWhite: Bool) -> String {
+        let code = (isWhite ? "w" : "b") + String(piece).lowercased()
+        return """
+        (function() {
+            const el = document.querySelector('.promotion-piece.\(code)') ||
+                       document.querySelector('.promotion-window .\(code)') ||
+                       document.querySelector('[data-piece="\(code)"]');
+            if (!el) return 'JS: no promotion window';
+            ['pointerdown','pointerup','mousedown','mouseup','click'].forEach(t =>
+                el.dispatchEvent(new (t.startsWith('pointer') ? PointerEvent : MouseEvent)(t, { bubbles: true })));
+            return 'JS OK: promoted to \(code)';
+        })();
+        """
+    }
+
     static func touchScript(at square: String, isWhite: Bool) -> String {
         let js = """
         (function() {
